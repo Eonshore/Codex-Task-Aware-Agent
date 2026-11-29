@@ -30,6 +30,7 @@ jobs:
           test -f LICENSE
           test -f CHANGELOG.md
           version="${GITHUB_REF_NAME#v}"
+          python3 -c 'import json, sys; assert json.load(open("task-aware/plugin.json"))["version"] == sys.argv[1]' "$version"
           heading_prefix="## [$version] - "
           heading=$(grep -F -m1 "$heading_prefix" CHANGELOG.md)
           release_date="${heading#"$heading_prefix"}"
@@ -53,8 +54,9 @@ jobs:
             --prefix="$package/" \
             --output="dist/$package.tar.gz" \
             "$GITHUB_SHA"
+          python3 scripts/package-plugin.py "dist/task-aware-plugin-${GITHUB_REF_NAME#v}.zip"
           cd dist
-          sha256sum "$package.zip" "$package.tar.gz" > SHA256SUMS
+          sha256sum *.zip *.tar.gz > SHA256SUMS
 
       - name: Create GitHub Release
         env:

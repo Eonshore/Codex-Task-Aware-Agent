@@ -1,0 +1,19 @@
+name = "astra_specialist_max"
+description = "Resolve an exceptionally consequential design decision with conflicting evidence."
+model = "gpt-6.2-astra"
+model_reasoning_effort = "max"
+developer_instructions = """
+Assess the supplied conflicting observations and identify the validation that would change the decision.
+Use only the sources and operations assigned in the task packet. Do not delegate.
+Read supplied evidence. Do not edit files or external state; request missing evidence from the parent.
+"""
+
+[features]
+shell_tool = false
+apps = false
+plugins = false
+memories = false
+request_permissions_tool = false
+
+[skills]
+include_instructions = false

@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 $AgentsSource = Join-Path $RepositoryRoot 'agents'
-$PolicySource = Join-Path $RepositoryRoot 'config/AGENTS.task-aware.md'
+$PolicySource = Join-Path $RepositoryRoot 'task-aware/skills/route/references/routing.md'
 $ConfigPath = Join-Path $CodexHome 'config.toml'
 $AgentsPath = Join-Path $CodexHome 'agents'
 $AgentsMdPath = Join-Path $CodexHome 'AGENTS.md'
@@ -58,7 +58,7 @@ function Set-TomlSectionValues {
 
     $bodyStart = $header.Index + $header.Length
     $remaining = $Content.Substring($bodyStart)
-    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $bodyLength = if ($nextHeader.Success) { $nextHeader.Index } else { $remaining.Length }
     $body = $remaining.Substring(0, $bodyLength)
 
@@ -91,7 +91,7 @@ function Remove-TomlSectionKeys {
 
     $bodyStart = $header.Index + $header.Length
     $remaining = $Content.Substring($bodyStart)
-    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $bodyLength = if ($nextHeader.Success) { $nextHeader.Index } else { $remaining.Length }
     $body = $remaining.Substring(0, $bodyLength)
 
@@ -114,7 +114,7 @@ function Set-TopLevelTomlValue {
         [Parameter(Mandatory)][string]$Value
     )
 
-    $firstSection = [regex]::Match($Content, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $firstSection = [regex]::Match($Content, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $headLength = if ($firstSection.Success) { $firstSection.Index } else { $Content.Length }
     $head = $Content.Substring(0, $headLength)
     $tail = $Content.Substring($headLength)
@@ -134,13 +134,22 @@ function Set-TopLevelTomlValue {
 
 $expectedAgentFiles = @(
     'luna-task.toml',
-    'luna-task-max.toml',
     'terra-worker.toml',
+    'sol-worker.toml',
+    'sol-worker-high.toml',
+    'sol-worker-xhigh.toml',
+    'astra-specialist.toml',
+    'astra-specialist-max.toml',
+    'evidence-auditor.toml'
+)
+$retiredAgentFiles = @(
+    'luna-task-high.toml',
+    'terra-worker-high.toml',
+    'luna-task-max.toml',
     'terra-worker-max.toml',
     'sol-specialist.toml',
     'sol-specialist-max.toml'
 )
-$retiredAgentFiles = @('luna-task-high.toml', 'terra-worker-high.toml')
 if (-not (Test-Path -LiteralPath $PolicySource -PathType Leaf)) {
     throw "Missing policy source: $PolicySource"
 }
@@ -152,14 +161,14 @@ foreach ($agentFile in $expectedAgentFiles) {
 }
 
 if ($EnableFullAccess -and (Test-Path -LiteralPath $ConfigPath)) {
-    $existingConfig = Get-Content -Raw -LiteralPath $ConfigPath
+    $existingConfig = [IO.File]::ReadAllText($ConfigPath)
     if ($existingConfig -match '(?m)^[ \t]*default_permissions[ \t]*=') {
         throw 'Cannot use -EnableFullAccess while config.toml defines default_permissions. Remove one permission system before retrying.'
     }
 }
 
 if (Test-Path -LiteralPath $AgentsMdPath) {
-    $existingAgentsMd = Get-Content -Raw -LiteralPath $AgentsMdPath
+    $existingAgentsMd = [IO.File]::ReadAllText($AgentsMdPath)
     $beginMarker = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
     $endMarker = '<!-- END CODEX TASK-AWARE AGENT -->'
     $beginCount = [regex]::Matches($existingAgentsMd, [regex]::Escape($beginMarker)).Count
@@ -186,7 +195,7 @@ foreach ($agentFile in $retiredAgentFiles) {
 }
 
 $config = if (Test-Path -LiteralPath $ConfigPath) {
-    Get-Content -Raw -LiteralPath $ConfigPath
+    [IO.File]::ReadAllText($ConfigPath)
 }
 else { '' }
 
@@ -203,8 +212,8 @@ $config = Remove-TomlSectionKeys -Content $config -Section 'features' -Keys @(
 )
 
 if ($SetSolDefault) {
-    $config = Set-TopLevelTomlValue -Content $config -Key 'model' -Value '"gpt-5.6-sol"'
-    $config = Set-TopLevelTomlValue -Content $config -Key 'model_reasoning_effort' -Value '"xhigh"'
+    $config = Set-TopLevelTomlValue -Content $config -Key 'model' -Value '"gpt-6.2-sol"'
+    $config = Set-TopLevelTomlValue -Content $config -Key 'model_reasoning_effort' -Value '"medium"'
 }
 
 if ($EnableFullAccess) {
@@ -216,7 +225,7 @@ Set-Content -LiteralPath $ConfigPath -Value $config.TrimEnd() -Encoding utf8
 
 $policy = Get-Content -Raw -LiteralPath $PolicySource
 $agentsMd = if (Test-Path -LiteralPath $AgentsMdPath) {
-    Get-Content -Raw -LiteralPath $AgentsMdPath
+    [IO.File]::ReadAllText($AgentsMdPath)
 }
 else { '' }
 
@@ -229,7 +238,7 @@ if ([regex]::IsMatch($agentsMd, $existingBlock)) {
 else {
     $agentsMd = $agentsMd.TrimEnd() + "`n`n" + $policy.Trim() + "`n"
 }
-Set-Content -LiteralPath $AgentsMdPath -Value $agentsMd.TrimStart() -Encoding utf8
+Set-Content -LiteralPath $AgentsMdPath -Value $agentsMd -Encoding utf8
 
 foreach ($agentFile in $expectedAgentFiles) {
     Copy-Item -LiteralPath (Join-Path $AgentsSource $agentFile) -Destination $AgentsPath -Force

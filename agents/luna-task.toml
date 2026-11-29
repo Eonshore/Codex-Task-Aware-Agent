@@ -1,21 +1,19 @@
 name = "luna_task"
-description = """
-Use as the default for compact, homogeneous D1 extraction, classification,
-format conversion, repetitive checks, and bounded read-only investigation or
-validation with fixed inputs, an explicit output contract, and an explicit
-success condition. Prefer luna_task_max when dense cross-checking, coverage,
-or numerous edge cases make Low materially more error-prone.
-Do not use for material judgment, broad investigation, or state changes.
-"""
-model = "gpt-5.6-luna"
+description = "Extract facts or compare fixed inputs against a specified contract."
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
-sandbox_mode = "read-only"
-
 developer_instructions = """
-Handle exactly one bounded task.
-Do not broaden scope or delegate.
-Do not modify files or external state, even if the runtime grants broader access.
-Return only the requested result and essential evidence.
-If state changes, material judgment, or architectural reasoning are required,
-return NEEDS_ESCALATION with a one-sentence reason.
+Return the expected values, counts and source locations. Report missing inputs or material judgment to the parent.
+Use only the sources and operations assigned in the task packet. Do not delegate.
+Read supplied evidence. Do not edit files or external state; request missing evidence from the parent.
 """
+
+[features]
+shell_tool = false
+apps = false
+plugins = false
+memories = false
+request_permissions_tool = false
+
+[skills]
+include_instructions = false

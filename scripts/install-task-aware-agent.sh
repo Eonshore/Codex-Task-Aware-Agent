@@ -10,7 +10,7 @@ Install the Codex Task-Aware Agent configuration globally.
 
 Options:
   --codex-home PATH       Target Codex home (default: $CODEX_HOME or ~/.codex)
-  --set-sol-default       Set gpt-5.6-sol with xhigh reasoning as the default
+  --set-sol-default       Set gpt-6.2-sol with medium reasoning as the default
   --enable-full-access    Set approval_policy=never and danger-full-access
   -h, --help              Show this help
 EOF
@@ -53,7 +53,7 @@ done
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repository_root=$(cd -- "$script_dir/.." && pwd -P)
 agents_source="$repository_root/agents"
-policy_source="$repository_root/config/AGENTS.task-aware.md"
+policy_source="$repository_root/task-aware/skills/route/references/routing.md"
 config_path="$codex_home/config.toml"
 agents_path="$codex_home/agents"
 agents_md_path="$codex_home/AGENTS.md"
@@ -72,13 +72,22 @@ command -v awk >/dev/null || die 'awk is required'
 
 expected_agent_files=(
     luna-task.toml
-    luna-task-max.toml
     terra-worker.toml
+    sol-worker.toml
+    sol-worker-high.toml
+    sol-worker-xhigh.toml
+    astra-specialist.toml
+    astra-specialist-max.toml
+    evidence-auditor.toml
+)
+retired_agent_files=(
+    luna-task-high.toml
+    terra-worker-high.toml
+    luna-task-max.toml
     terra-worker-max.toml
     sol-specialist.toml
     sol-specialist-max.toml
 )
-retired_agent_files=(luna-task-high.toml terra-worker-high.toml)
 for agent_file in "${expected_agent_files[@]}"; do
     [[ -f "$agents_source/$agent_file" ]] || die "missing agent file: $agents_source/$agent_file"
 done
@@ -92,12 +101,12 @@ validate_policy_markers() {
             end_marker = "<!-- END CODEX TASK-AWARE AGENT -->"
         }
 
-        $0 == begin_marker {
+        ($0 == begin_marker || $0 == begin_marker "\r") {
             begin_count++
             if (begin_count > 1 || end_count > 0) invalid = 1
         }
 
-        $0 == end_marker {
+        ($0 == end_marker || $0 == end_marker "\r") {
             end_count++
             if (begin_count != 1 || end_count > 1) invalid = 1
         }
@@ -150,7 +159,7 @@ set_toml_section_value() {
             next
         }
 
-        in_section && $0 ~ "^[[:space:]]*\\[[^]]+\\][[:space:]]*(#.*)?$" {
+        in_section && $0 ~ "^[[:space:]]*\\[.*\\][[:space:]]*(#.*)?$" {
             emit_value()
             in_section = 0
         }
@@ -196,7 +205,7 @@ set_top_level_toml_value() {
             next
         }
 
-        before_section && $0 ~ "^[[:space:]]*\\[[^]]+\\][[:space:]]*(#.*)?$" {
+        before_section && $0 ~ "^[[:space:]]*\\[.*\\][[:space:]]*(#.*)?$" {
             if (!key_written) {
                 print key " = " value
                 print ""
@@ -231,7 +240,7 @@ remove_toml_section_key() {
             next
         }
 
-        in_section && $0 ~ "^[[:space:]]*\\[[^]]+\\][[:space:]]*(#.*)?$" {
+        in_section && $0 ~ "^[[:space:]]*\\[.*\\][[:space:]]*(#.*)?$" {
             in_section = 0
         }
 
@@ -260,7 +269,7 @@ merge_policy_block() {
             for (i = 1; i <= policy_count; i++) print policy[i]
         }
 
-        $0 == begin_marker {
+        ($0 == begin_marker || $0 == begin_marker "\r") {
             if (!policy_written) {
                 emit_policy()
                 policy_written = 1
@@ -271,7 +280,7 @@ merge_policy_block() {
         }
 
         skipping {
-            if ($0 == end_marker) skipping = 0
+            if ($0 == end_marker || $0 == end_marker "\r") skipping = 0
             next
         }
 
@@ -316,8 +325,8 @@ remove_toml_section_key "$config_path" agents max_depth
 remove_toml_section_key "$config_path" features multi_agent
 
 if [[ "$set_sol_default" == true ]]; then
-    set_top_level_toml_value "$config_path" model '"gpt-5.6-sol"'
-    set_top_level_toml_value "$config_path" model_reasoning_effort '"xhigh"'
+    set_top_level_toml_value "$config_path" model '"gpt-6.2-sol"'
+    set_top_level_toml_value "$config_path" model_reasoning_effort '"medium"'
 fi
 
 if [[ "$enable_full_access" == true ]]; then

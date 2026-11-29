@@ -8,8 +8,9 @@
 - [ ] `CHANGELOG.md` の version、日付、release link を確定する。
 - [ ] `LICENSE`、`SECURITY.md`、`CONTRIBUTING.md` が release archive に含まれる。
 - [ ] GitHub Actions の Windows/Linux job が成功する。
-- [ ] 認証済みの新しい Codex task で D0 の no-spawn、D1/D2/D3 の標準・Max条件を実行し、Luna Low/Max、Terra Medium/Max、Sol High/Max の model と reasoning effort を live probe する。
-- [ ] Max枠が能力境界や sandbox を広げず、task packet に昇格理由が含まれることを確認する。
+- [ ] 認証済みの新しいCodexタスクで、短い照会を親が直接処理することと、委譲対象では実際の子のモデル・effort・返却物を確認する。
+- [ ] 元の依頼から基準を決めた監査役へ証拠を追加し、受け入れ判定を確認する。権限を制限できないホストではその事実を記録する。
+- [ ] リポジトリのない作業場でもプラグインZIPのスキルと同梱資料を読めることを確認する。
 - [ ] `git diff --check` と秘密情報 scan を通す。
 
 ## 公開

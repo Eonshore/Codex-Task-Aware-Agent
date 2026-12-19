@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "task-aware",
+  "version": "0.2.0",
+  "description": "証拠に基づいてCodexの担当、再試行、引き継ぎ、独立監査を選ぶ。",
+  "license": "Apache-2.0",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Task-Aware",
+        "shortDescription": "作業の委譲・再試行・監査を管理"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "task-aware-local",
+  "interface": {"displayName": "Task-Aware"},
+  "plugins": [
+    {"name": "task-aware", "source": {"source": "local", "path": "./task-aware"}}
+  ]
+}

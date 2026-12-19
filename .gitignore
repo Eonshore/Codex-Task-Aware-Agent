@@ -4,3 +4,4 @@ Thumbs.db
 task-aware-backups/
 .codex/
 dist/
+__pycache__/

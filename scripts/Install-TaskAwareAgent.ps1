@@ -4,25 +4,17 @@ param(
         if ($env:CODEX_HOME) { $env:CODEX_HOME }
         else { Join-Path $HOME '.codex' }
     ),
-    [switch]$SetAstraDefault,
     [switch]$SetSolDefault,
     [switch]$EnableFullAccess
 )
 
 $ErrorActionPreference = 'Stop'
 
-if ($SetSolDefault) {
-    throw '-SetSolDefault was retired; use -SetAstraDefault instead.'
-}
-
 $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 $AgentsSource = Join-Path $RepositoryRoot 'agents'
-$RulesSource = Join-Path $RepositoryRoot 'rules/full-admin.rules'
-$PolicySource = Join-Path $RepositoryRoot 'config/AGENTS.task-aware.md'
+$PolicySource = Join-Path $RepositoryRoot 'task-aware/skills/route/references/routing.md'
 $ConfigPath = Join-Path $CodexHome 'config.toml'
 $AgentsPath = Join-Path $CodexHome 'agents'
-$RulesPath = Join-Path $CodexHome 'rules'
-$FullAdminRulePath = Join-Path $RulesPath 'task-aware-full-admin.rules'
 $AgentsMdPath = Join-Path $CodexHome 'AGENTS.md'
 $Timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $BackupPath = Join-Path $CodexHome "task-aware-backups/$Timestamp"
@@ -66,7 +58,7 @@ function Set-TomlSectionValues {
 
     $bodyStart = $header.Index + $header.Length
     $remaining = $Content.Substring($bodyStart)
-    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $bodyLength = if ($nextHeader.Success) { $nextHeader.Index } else { $remaining.Length }
     $body = $remaining.Substring(0, $bodyLength)
 
@@ -99,7 +91,7 @@ function Remove-TomlSectionKeys {
 
     $bodyStart = $header.Index + $header.Length
     $remaining = $Content.Substring($bodyStart)
-    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $nextHeader = [regex]::Match($remaining, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $bodyLength = if ($nextHeader.Success) { $nextHeader.Index } else { $remaining.Length }
     $body = $remaining.Substring(0, $bodyLength)
 
@@ -122,7 +114,7 @@ function Set-TopLevelTomlValue {
         [Parameter(Mandatory)][string]$Value
     )
 
-    $firstSection = [regex]::Match($Content, '(?m)^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
+    $firstSection = [regex]::Match($Content, '(?m)^[ \t]*\[[^\r\n]+\][ \t]*(?:#[^\r\n]*)?\r?$')
     $headLength = if ($firstSection.Success) { $firstSection.Index } else { $Content.Length }
     $head = $Content.Substring(0, $headLength)
     $tail = $Content.Substring($headLength)
@@ -142,22 +134,28 @@ function Set-TopLevelTomlValue {
 
 $expectedAgentFiles = @(
     'luna-task.toml',
-    'luna-task-medium.toml',
-    'luna-task-max.toml',
     'terra-worker.toml',
-    'terra-worker-max.toml',
-    'sol-specialist.toml',
-    'sol-specialist-max.toml',
+    'sol-worker.toml',
+    'sol-worker-high.toml',
+    'sol-worker-xhigh.toml',
+    'astra-specialist.toml',
+    'astra-specialist-max.toml',
+    'evidence-auditor.toml'
+)
+$retiredAgentFiles = @(
+    'luna-task-high.toml',
+    'luna-task-medium.toml',
     'astra-architect.toml',
     'astra-architect-max.toml',
-    'sol-admin-max.toml'
+    'sol-admin-max.toml',
+    'terra-worker-high.toml',
+    'luna-task-max.toml',
+    'terra-worker-max.toml',
+    'sol-specialist.toml',
+    'sol-specialist-max.toml'
 )
-$retiredAgentFiles = @('luna-task-high.toml', 'terra-worker-high.toml')
 if (-not (Test-Path -LiteralPath $PolicySource -PathType Leaf)) {
     throw "Missing policy source: $PolicySource"
-}
-if (-not (Test-Path -LiteralPath $RulesSource -PathType Leaf)) {
-    throw "Missing full-admin rule source: $RulesSource"
 }
 foreach ($agentFile in $expectedAgentFiles) {
     $agentSourcePath = Join-Path $AgentsSource $agentFile
@@ -167,22 +165,22 @@ foreach ($agentFile in $expectedAgentFiles) {
 }
 
 if ($EnableFullAccess -and (Test-Path -LiteralPath $ConfigPath)) {
-    $existingConfig = Get-Content -Raw -LiteralPath $ConfigPath
+    $existingConfig = [IO.File]::ReadAllText($ConfigPath)
     if ($existingConfig -match '(?m)^[ \t]*default_permissions[ \t]*=') {
         throw 'Cannot use -EnableFullAccess while config.toml defines default_permissions. Remove one permission system before retrying.'
     }
 }
 
+$beginMarker = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
+$endMarker = '<!-- END CODEX TASK-AWARE AGENT -->'
+$beginPattern = '(?m)^' + [regex]::Escape($beginMarker) + '\r?$'
+$endPattern = '(?m)^' + [regex]::Escape($endMarker) + '\r?$'
+$completeBlock = '(?ms)^' + [regex]::Escape($beginMarker) + '\r?$.*?^' + [regex]::Escape($endMarker) + '\r?$'
 if (Test-Path -LiteralPath $AgentsMdPath) {
-    $existingAgentsMd = Get-Content -Raw -LiteralPath $AgentsMdPath
-    $beginMarker = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
-    $endMarker = '<!-- END CODEX TASK-AWARE AGENT -->'
-    $beginPattern = '(?m)^' + [regex]::Escape($beginMarker) + '\r?$'
-    $endPattern = '(?m)^' + [regex]::Escape($endMarker) + '\r?$'
+    $existingAgentsMd = [IO.File]::ReadAllText($AgentsMdPath)
     $beginCount = [regex]::Matches($existingAgentsMd, $beginPattern).Count
     $endCount = [regex]::Matches($existingAgentsMd, $endPattern).Count
-    $completeBlock = '(?ms)^' + [regex]::Escape($beginMarker) + '\r?$.*?^' + [regex]::Escape($endMarker) + '\r?$'
-    if ($beginCount -ne $endCount -or $beginCount -gt 1 -or ($beginCount -eq 1 -and $existingAgentsMd -notmatch $completeBlock)) {
+    if ($beginCount -ne $endCount -or $beginCount -gt 1 -or ($beginCount -eq 1 -and $existingAgentsMd -cnotmatch $completeBlock)) {
         throw 'AGENTS.md contains malformed or duplicate Task-Aware Agent markers. Repair the marker block before retrying.'
     }
 }
@@ -191,11 +189,10 @@ if (-not $PSCmdlet.ShouldProcess($CodexHome, 'Install Codex Task-Aware Agent con
     return
 }
 
-New-Item -ItemType Directory -Force -Path $CodexHome, $AgentsPath, $RulesPath, $BackupPath | Out-Null
+New-Item -ItemType Directory -Force -Path $CodexHome, $AgentsPath, $BackupPath | Out-Null
 
 Backup-IfPresent -Path $ConfigPath
 Backup-IfPresent -Path $AgentsMdPath
-Backup-IfPresent -Path $FullAdminRulePath
 foreach ($agentFile in $expectedAgentFiles) {
     Backup-IfPresent -Path (Join-Path $AgentsPath $agentFile)
 }
@@ -204,7 +201,7 @@ foreach ($agentFile in $retiredAgentFiles) {
 }
 
 $config = if (Test-Path -LiteralPath $ConfigPath) {
-    Get-Content -Raw -LiteralPath $ConfigPath
+    [IO.File]::ReadAllText($ConfigPath)
 }
 else { '' }
 
@@ -220,9 +217,9 @@ $config = Remove-TomlSectionKeys -Content $config -Section 'features' -Keys @(
     'multi_agent'
 )
 
-if ($SetAstraDefault) {
-    $config = Set-TopLevelTomlValue -Content $config -Key 'model' -Value '"gpt-6-astra"'
-    $config = Set-TopLevelTomlValue -Content $config -Key 'model_reasoning_effort' -Value '"xhigh"'
+if ($SetSolDefault) {
+    $config = Set-TopLevelTomlValue -Content $config -Key 'model' -Value '"gpt-6.2-sol"'
+    $config = Set-TopLevelTomlValue -Content $config -Key 'model_reasoning_effort' -Value '"medium"'
 }
 
 if ($EnableFullAccess) {
@@ -234,29 +231,21 @@ Set-Content -LiteralPath $ConfigPath -Value $config.TrimEnd() -Encoding utf8
 
 $policy = Get-Content -Raw -LiteralPath $PolicySource
 $agentsMd = if (Test-Path -LiteralPath $AgentsMdPath) {
-    Get-Content -Raw -LiteralPath $AgentsMdPath
+    [IO.File]::ReadAllText($AgentsMdPath)
 }
 else { '' }
 
-$begin = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
-$end = '<!-- END CODEX TASK-AWARE AGENT -->'
-$existingBlock = '(?ms)^' + [regex]::Escape($begin) + '\r?$.*?^' + [regex]::Escape($end) + '\r?$(?:\r?\n)?'
-if ([regex]::IsMatch($agentsMd, $existingBlock)) {
-    $agentsMd = [regex]::Replace($agentsMd, $existingBlock, $policy)
+if ([regex]::IsMatch($agentsMd, $completeBlock)) {
+    $agentsMd = [regex]::Replace($agentsMd, $completeBlock, $policy.TrimEnd())
 }
 else {
-    $agentsMd = $agentsMd.TrimEnd() + "`n`n" + $policy
+    $agentsMd = $agentsMd.TrimEnd() + "`n`n" + $policy.Trim() + "`n"
 }
-[IO.File]::WriteAllText(
-    $AgentsMdPath,
-    $agentsMd.TrimStart(),
-    [Text.UTF8Encoding]::new($false)
-)
+Set-Content -LiteralPath $AgentsMdPath -Value $agentsMd -Encoding utf8
 
 foreach ($agentFile in $expectedAgentFiles) {
     Copy-Item -LiteralPath (Join-Path $AgentsSource $agentFile) -Destination $AgentsPath -Force
 }
-Copy-Item -LiteralPath $RulesSource -Destination $FullAdminRulePath -Force
 foreach ($agentFile in $retiredAgentFiles) {
     $retiredPath = Join-Path $AgentsPath $agentFile
     if (Test-Path -LiteralPath $retiredPath -PathType Leaf) {

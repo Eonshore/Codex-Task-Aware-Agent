@@ -91,7 +91,13 @@ assert_file_contains "$config_path" \
 
 repository_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 policy_source="$repository_root/task-aware/skills/route/references/routing.md"
-if ! awk '/^<!-- BEGIN CODEX TASK-AWARE AGENT -->$/{block=1} block{print} /^<!-- END CODEX TASK-AWARE AGENT -->$/{block=0}' "$agents_md_path" | cmp -s - "$policy_source"; then
+if ! awk '
+    { sub(/\r$/, "") }
+    /^<!-- BEGIN CODEX TASK-AWARE AGENT -->$/ { begins++; block=1 }
+    block { print }
+    /^<!-- END CODEX TASK-AWARE AGENT -->$/ { ends++; block=0 }
+    END { if (begins != 1 || ends != 1 || block) exit 1 }
+' "$agents_md_path" | cmp -s - "$policy_source"; then
     printf '%s\n' 'Installed routing policy differs from the packaged policy.' >&2
     failures=$((failures + 1))
 fi
@@ -102,6 +108,10 @@ for source in "$repository_root"/agents/*.toml; do
     fi
 done
 assert_file_absent "$agents_path/luna-task-high.toml"
+assert_file_absent "$agents_path/luna-task-medium.toml"
+assert_file_absent "$agents_path/astra-architect.toml"
+assert_file_absent "$agents_path/astra-architect-max.toml"
+assert_file_absent "$agents_path/sol-admin-max.toml"
 assert_file_absent "$agents_path/terra-worker-high.toml"
 assert_file_absent "$agents_path/luna-task-max.toml"
 assert_file_absent "$agents_path/terra-worker-max.toml"

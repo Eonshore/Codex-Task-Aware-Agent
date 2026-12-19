@@ -52,7 +52,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $policy = Get-Content -Raw -LiteralPath (Join-Path $root 'task-aware/skills/route/references/routing.md')
 $content = if (Test-Path -LiteralPath $agentsMdPath) { Get-Content -Raw -LiteralPath $agentsMdPath } else { '' }
 $blocks = [regex]::Matches([string]$content, '(?ms)^<!-- BEGIN CODEX TASK-AWARE AGENT -->\r?$.*?^<!-- END CODEX TASK-AWARE AGENT -->\r?$')
-if ($blocks.Count -ne 1 -or $blocks[0].Value.TrimEnd().Replace("`r`n", "`n") -cne $policy.TrimEnd().Replace("`r`n", "`n")) {
+$markers = [regex]::Matches([string]$content, '(?m)^<!-- (?:BEGIN|END) CODEX TASK-AWARE AGENT -->\r?$')
+if ($markers.Count -ne 2 -or $blocks.Count -ne 1 -or $blocks[0].Value.TrimEnd().Replace("`r`n", "`n") -cne $policy.TrimEnd().Replace("`r`n", "`n")) {
     $failures.Add('Installed routing policy differs from the packaged policy.')
 }
 foreach ($source in Get-ChildItem -LiteralPath (Join-Path $root 'agents') -Filter '*.toml') {
@@ -63,6 +64,10 @@ foreach ($source in Get-ChildItem -LiteralPath (Join-Path $root 'agents') -Filte
     }
 }
 Assert-FileAbsent -Path (Join-Path $agentsPath 'luna-task-high.toml')
+Assert-FileAbsent -Path (Join-Path $agentsPath 'luna-task-medium.toml')
+Assert-FileAbsent -Path (Join-Path $agentsPath 'astra-architect.toml')
+Assert-FileAbsent -Path (Join-Path $agentsPath 'astra-architect-max.toml')
+Assert-FileAbsent -Path (Join-Path $agentsPath 'sol-admin-max.toml')
 Assert-FileAbsent -Path (Join-Path $agentsPath 'terra-worker-high.toml')
 Assert-FileAbsent -Path (Join-Path $agentsPath 'luna-task-max.toml')
 Assert-FileAbsent -Path (Join-Path $agentsPath 'terra-worker-max.toml')

@@ -82,6 +82,10 @@ expected_agent_files=(
 )
 retired_agent_files=(
     luna-task-high.toml
+    luna-task-medium.toml
+    astra-architect.toml
+    astra-architect-max.toml
+    sol-admin-max.toml
     terra-worker-high.toml
     luna-task-max.toml
     terra-worker-max.toml

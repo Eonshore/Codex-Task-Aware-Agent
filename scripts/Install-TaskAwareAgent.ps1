@@ -144,6 +144,10 @@ $expectedAgentFiles = @(
 )
 $retiredAgentFiles = @(
     'luna-task-high.toml',
+    'luna-task-medium.toml',
+    'astra-architect.toml',
+    'astra-architect-max.toml',
+    'sol-admin-max.toml',
     'terra-worker-high.toml',
     'luna-task-max.toml',
     'terra-worker-max.toml',
@@ -167,14 +171,16 @@ if ($EnableFullAccess -and (Test-Path -LiteralPath $ConfigPath)) {
     }
 }
 
+$beginMarker = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
+$endMarker = '<!-- END CODEX TASK-AWARE AGENT -->'
+$beginPattern = '(?m)^' + [regex]::Escape($beginMarker) + '\r?$'
+$endPattern = '(?m)^' + [regex]::Escape($endMarker) + '\r?$'
+$completeBlock = '(?ms)^' + [regex]::Escape($beginMarker) + '\r?$.*?^' + [regex]::Escape($endMarker) + '\r?$'
 if (Test-Path -LiteralPath $AgentsMdPath) {
     $existingAgentsMd = [IO.File]::ReadAllText($AgentsMdPath)
-    $beginMarker = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
-    $endMarker = '<!-- END CODEX TASK-AWARE AGENT -->'
-    $beginCount = [regex]::Matches($existingAgentsMd, [regex]::Escape($beginMarker)).Count
-    $endCount = [regex]::Matches($existingAgentsMd, [regex]::Escape($endMarker)).Count
-    $completeBlock = "(?s)" + [regex]::Escape($beginMarker) + ".*?" + [regex]::Escape($endMarker)
-    if ($beginCount -ne $endCount -or $beginCount -gt 1 -or ($beginCount -eq 1 -and $existingAgentsMd -notmatch $completeBlock)) {
+    $beginCount = [regex]::Matches($existingAgentsMd, $beginPattern).Count
+    $endCount = [regex]::Matches($existingAgentsMd, $endPattern).Count
+    if ($beginCount -ne $endCount -or $beginCount -gt 1 -or ($beginCount -eq 1 -and $existingAgentsMd -cnotmatch $completeBlock)) {
         throw 'AGENTS.md contains malformed or duplicate Task-Aware Agent markers. Repair the marker block before retrying.'
     }
 }
@@ -229,11 +235,8 @@ $agentsMd = if (Test-Path -LiteralPath $AgentsMdPath) {
 }
 else { '' }
 
-$begin = '<!-- BEGIN CODEX TASK-AWARE AGENT -->'
-$end = '<!-- END CODEX TASK-AWARE AGENT -->'
-$existingBlock = "(?s)" + [regex]::Escape($begin) + ".*?" + [regex]::Escape($end)
-if ([regex]::IsMatch($agentsMd, $existingBlock)) {
-    $agentsMd = [regex]::Replace($agentsMd, $existingBlock, $policy.Trim())
+if ([regex]::IsMatch($agentsMd, $completeBlock)) {
+    $agentsMd = [regex]::Replace($agentsMd, $completeBlock, $policy.TrimEnd())
 }
 else {
     $agentsMd = $agentsMd.TrimEnd() + "`n`n" + $policy.Trim() + "`n"

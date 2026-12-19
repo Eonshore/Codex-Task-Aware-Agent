@@ -50,7 +50,7 @@ pwsh -File ./scripts/Test-TaskAwareAgent.ps1
 
 ### 旧構成からの移行と復元
 
-`luna_task` と `terra_worker` の名前を維持し、モデルを更新します。旧 `luna_task_max`、`terra_worker_max`、`sol_specialist`、`sol_specialist_max` と以前の Luna/Terra High の定義はバックアップ後に整理します。旧名を使う外部の指示は、照合・実装・設計などの目的に合わせて上表の役割に更新してください。
+`luna_task` と `terra_worker` の名前を維持し、モデルを更新します。旧 `luna_task_max`、`terra_worker_max`、`sol_specialist`、`sol_specialist_max` と以前の Luna/Terra High の定義はバックアップ後に整理します。Eonshore の十役構成から移行する場合は、`luna_task_medium`、`astra_architect`、`astra_architect_max`、`sol_admin_max` もバックアップ後に取り除きます。既存の `rules/task-aware-full-admin.rules` は変更しません。旧名を使う外部の指示は、照合・実装・設計などの目的に合わせて上表の役割に更新してください。
 
 既存ファイルのバックアップ先は導入時に表示する `task-aware-backups/<timestamp>/` です。復元するときは戻したい時点を選び、設定の後続変更を確認してマーカー内と関連キーを戻します。新規配置されてバックアップにない役割ファイルは個別に取り除きます。新しいタスクから設定が有効になります。
 

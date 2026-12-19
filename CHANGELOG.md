@@ -10,6 +10,7 @@
 - D1はLuna low、局所的なD2はTerra medium、実装はSol medium、設計はAstra medium。観測に応じてSol high/xhigh・Astra maxを選択する。
 - 同じ成果への再試行、担当交代、二段階の第三者監査、対になったA/B試行の集計を追加。
 - CLIの推奨親モデルをGPT-6.2 Sol mediumに更新。旧Maxロールをバックアップして移行し、ホストの実効権限を確認する手順を追加。
+- [Eonshore の十役構成](docs/gpt6-family-validation.md)から八役への移行に対応。管理ブロックのマーカーを行単位で照合し、重複や順序の誤りを検出する。
 
 ## [0.1.0] - 2026-07-26
 

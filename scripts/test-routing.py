@@ -19,6 +19,7 @@ spec.loader.exec_module(compare)
 class RoutingTests(unittest.TestCase):
     def test_roles_match_routing_and_supported_settings(self):
         text = (SKILL / "references/routing.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(text.encode("utf-8")), 10 * 1024)
         routed = dict(re.findall(r"^\| [^|]+ \| (\w+) \| (gpt-[\w.-]+ \w+) \|$", text, re.M))
         profiles = {}
         for path in (ROOT / "agents").glob("*.toml"):
